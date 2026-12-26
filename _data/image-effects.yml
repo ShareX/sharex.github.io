@@ -1,223 +1,339 @@
 - name: Windows98
   title: Windows 98
   author: Duckrinium
+  categories: [desktop, retro]
+  tags: microsoft 90s window title bar
 
 - name: WindowsVista
   title: Windows Vista
   author: Jaex
+  categories: [desktop]
+  tags: microsoft aero glass window title bar
 
 - name: WindowsXP
   title: Windows XP
   author: 7coil
+  categories: [desktop, retro]
+  tags: microsoft luna blue window title bar
 
 - name: WumpusConfetti
   title: Wumpus confetti
   author: Jaex
+  categories: [chat]
+  tags: discord mascot party celebration
 
 - name: BlobEmojiBomb
   title: Blob emoji bomb
   author: Jaex
+  categories: [fun]
+  tags: discord emojis emoticons yellow
 
 - name: DiscordVideoPlay
   title: Discord video play
   author: Jaex
+  categories: [chat]
+  tags: player button overlay
 
 - name: FakeHair
   title: Fake hair
   author: Jaex
+  categories: [fun]
+  tags: prank joke eyelash overlay
 
 - name: ActivateWindows
   title: Activate Windows
   author: Jaex
+  categories: [fun]
+  tags: microsoft watermark prank joke text overlay
 
 - name: ShareXBorderRounded
   title: ShareX border rounded
   author: Jaex
+  categories: [borders, sharex]
+  tags: rainbow colorful frame
 
 - name: ShareXBorderRounded2
   title: ShareX border rounded 2
   author: Jaex
+  categories: [borders, sharex]
+  tags: rainbow colorful frame
 
 - name: ShareXBorderRounded3
   title: ShareX border rounded 3
   author: Jaex
+  categories: [borders, sharex]
+  tags: rainbow colorful frame
 
 - name: ShareXBorderRectangle
   title: ShareX border rectangle
   author: Jaex
+  categories: [borders, sharex]
+  tags: rainbow colorful frame square
 
 - name: ShareXBorderRectangle2
   title: ShareX border rectangle 2
   author: Jaex
+  categories: [borders, sharex]
+  tags: rainbow colorful frame square
 
 - name: ShareXBorderCircle
   title: ShareX border circle
   author: Jaex
+  categories: [borders, sharex]
+  tags: rainbow colorful frame round
 
 - name: SuperMarioBros3
   title: Super Mario Bros. 3
   author: Duckrinium
+  categories: [games, retro]
+  tags: nintendo nes pixel
 
 - name: RTXON
   title: RTX ON
   author: Jaex
+  categories: [games, fun]
+  tags: nvidia meme bright
 
 - name: RTXOFF
   title: RTX OFF
   author: Jaex
+  categories: [games, fun]
+  tags: nvidia meme
 
 - name: Windows10
   title: Windows 10
   author: Jaex
+  categories: [desktop]
+  tags: microsoft window title bar dark
 
 - name: DiscordWindow
   title: Discord window
   author: Jaex
+  categories: [chat, desktop]
+  tags: app title bar dark
 
 - name: Glare
   author: Jaex
+  categories: [fun]
+  tags: light shine reflection glass overlay
 
 - name: macOS
   author: Jaex
+  categories: [desktop]
+  tags: apple window title bar traffic lights
 
 - name: ShareXCorners
   title: ShareX corners
   author: Jaex
+  categories: [borders, sharex]
+  tags: rainbow colorful frame
 
 - name: ShareXBorderCurly
   title: ShareX border curly
   author: Jaex
+  categories: [borders, sharex]
+  tags: rainbow colorful frame wavy torn
 
 - name: CRTTerminal
   title: CRT terminal
   author: Lustris
+  categories: [retro]
+  tags: monitor tv scanlines old
 
 - name: CRTScreen
   title: CRT screen
   author: Jaex
+  categories: [retro]
+  tags: monitor tv television old
 
 - name: WindowsVistaBasic
   title: Windows Vista Basic
   author: 7coil
+  categories: [desktop]
+  tags: microsoft window title bar blue
 
 - name: Paint
   author: Jaex
+  categories: [desktop]
+  tags: microsoft mspaint app window
 
 - name: Polaroid
   author: Jaex
+  categories: [borders, retro]
+  tags: photo instant camera frame date white
 
 - name: MinecraftGrass
   title: Minecraft grass
   author: Lustris
+  categories: [borders, games]
+  tags: block dirt pixel frame
 
 - name: GoldBorder
   title: Gold border
   author: Jaex
+  categories: [borders]
+  tags: yellow golden glow frame
 
 - name: SilverBorder
   title: Silver border
   author: Jaex
+  categories: [borders]
+  tags: white gray grey glow frame
 
 - name: Halloween
   author: Jaex
+  categories: [seasonal]
+  tags: orange spooky october holiday
 
 - name: Ubuntu
   author: swerve
+  categories: [desktop]
+  tags: linux gnome window title bar
 
 - name: DiscordBorder
   title: Discord border
   author: Lustris
+  categories: [chat, borders]
+  tags: blurple blue purple frame
 
 - name: DiscordParticles
   title: Discord particles
   author: Lustris
+  categories: [chat]
+  tags: shapes overlay
 
 - name: FakeCursor
   title: Fake cursor
   author: okna
+  categories: [fun]
+  tags: mouse pointer prank joke overlay
 
 - name: Snow
   author: CubityFirst
+  categories: [seasonal]
+  tags: winter christmas snowflakes holiday
 
 - name: Windows11
   title: Windows 11
   author: Bradley
+  categories: [desktop]
+  tags: microsoft window title bar light
 
 - name: DiscordSpoiler
   title: Discord spoiler
   author: Jaex
+  categories: [chat]
+  tags: blur hidden censor
 
 - name: GreenGlow
   title: Green glow
   author: Jaex
+  categories: [borders]
+  tags: neon mint frame
 
 - name: SimpleGreenBorder
   title: Simple green border
   author: Jaex
+  categories: [borders]
+  tags: teal thin frame
 
 - name: what
   author: Jaex
+  categories: [fun]
+  tags: meme demotivational poster text caption
 
 - name: CandyCaneBorder
   title: Candy cane border
   author: Jaex
+  categories: [borders, seasonal]
+  tags: christmas xmas winter red white stripes frame holiday
 
 - name: SteamChat
   title: Steam chat
   author: Jaex
+  categories: [chat, games]
+  tags: valve window
 
 - name: TwitchLive
   title: Twitch live
   author: Jaex
+  categories: [chat, games]
+  tags: stream streaming viewers overlay
 
 - name: BloodLineBorder
   title: Blood line border
   author: McoreD
+  categories: [borders]
+  tags: red dark glow frame
 
 - name: BloodyBorder
   title: Bloody border
   author: Jaex
+  categories: [borders]
+  tags: red horror torn frame halloween
 
 - name: NeonRainbowGlow
   title: Neon rainbow glow
   author: Jaex
+  categories: [borders]
+  tags: rgb colorful frame
 
 - name: SunsetGlow
   title: Sunset glow
   author: Jaex
+  categories: [borders]
+  tags: neon red pink orange frame
 
 - name: Windows3.1
   title: Windows 3.1
   author: KawaiiZenbo
+  categories: [desktop, retro]
+  tags: microsoft 90s window title bar
 
 - name: MacOS9
   title: Mac OS 9
   author: KawaiiZenbo
+  categories: [desktop, retro]
+  tags: apple macintosh classic window title bar
 
 - name: Snow2
   title: Snow 2
   author: CubityFirst
+  categories: [seasonal]
+  tags: winter christmas snowflakes holiday
 
 - name: CrimsonBorder
   title: Crimson border
   author: Jaex
+  categories: [borders]
+  tags: red neon glow name text frame
 
 - name: GoldWavesBorder
   title: Gold waves border
   author: Jaex
+  categories: [borders]
+  tags: yellow golden orange glow wavy frame
 
 - name: Windows11Taskbar
   title: Windows 11 taskbar
   author: FireIceXC
+  categories: [desktop]
+  tags: microsoft start menu clock
 
 - name: BackgroundGradient
   title: Background gradient
   author: Jaex
+  categories: [borders]
+  tags: pink red orange wallpaper padding shadow
 
 - name: macOSBigSur
   title: macOS Big Sur
   author: Cale111
+  categories: [desktop]
+  tags: apple window title bar traffic lights
 
 - name: RegionCapture
   title: Region capture
   author: Jaex
+  categories: [sharex, borders]
+  tags: selection handles dashed frame

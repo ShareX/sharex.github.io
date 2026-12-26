@@ -6,15 +6,27 @@ description: Browse and download ShareX image effect presets.
 
 <div class="container-image-effects">
     <div class="container">
+        <div class="image-effect-filters" hidden>
+            <div class="image-effect-search">
+                <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+                <input type="search" id="image-effect-search" placeholder="Search by name, color, app or author" aria-label="Search image effects" autocomplete="off" spellcheck="false" />
+            </div>
+            <div class="image-effect-categories" role="group" aria-label="Categories">
+                <button type="button" data-category="" aria-pressed="true">All <span></span></button>
+                {% for category in site.data.image-effect-categories %}<button type="button" data-category="{{ category.id }}" aria-pressed="false">{{ category.title | escape }} <span></span></button>
+                {% endfor %}
+            </div>
+            <p class="image-effect-status" role="status"></p>
+        </div>
         <div class="row">
-            {% for image-effect in site.data.image-effects reversed %}<div class="col-image-effect col-sm-6 col-lg-4">
+            {% for image-effect in site.data.image-effects reversed %}{% assign image-effect-title = image-effect.title | default: image-effect.name %}<div class="col-image-effect col-sm-6 col-lg-4" data-title="{{ image-effect-title | escape }}" data-author="{{ image-effect.author | escape }}" data-categories="{{ image-effect.categories | join: ' ' }}" data-tags="{{ image-effect.tags | escape }}">
                 <div class="card image-effect">
                     <div class="image-effect-title">
-                        <a class="image-effect-name" href="/image-effects/{{ image-effect.name }}.sxie">{% if image-effect.title %}{{ image-effect.title }}{% else %}{{ image-effect.name }}{% endif %}</a>
+                        <a class="image-effect-name" href="/image-effects/{{ image-effect.name }}.sxie">{{ image-effect-title }}</a>
                         <span class="image-effect-author">by {{ image-effect.author }}</span>
                     </div>
                     <a href="/image-effects/{{ image-effect.name }}.sxie">
-                        <img class="img-fluid" src="/img/image-effects/{{ image-effect.name }}.png" alt="{{ image-effect.title }} screenshot" />
+                        <img class="img-fluid" src="/img/image-effects/{{ image-effect.name }}.png" alt="{{ image-effect-title }} screenshot" />
                     </a>
                 </div>
             </div>
@@ -26,13 +38,4 @@ description: Browse and download ShareX image effect presets.
 {% include common-js.html %}
 <script src="/js/masonry.pkgd.min.js"></script>
 <script src="/js/imagesloaded.pkgd.min.js"></script>
-
-<script>
-    let $grid = $(".container-image-effects .row").masonry({
-        percentPosition: true
-    });
-
-    $grid.imagesLoaded().progress(function() {
-        $grid.masonry("layout");
-    });
-</script>
+<script src="/js/sharex.image-effects.js"></script>

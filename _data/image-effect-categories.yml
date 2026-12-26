@@ -1,0 +1,23 @@
+- id: borders
+  title: Borders
+
+- id: desktop
+  title: Desktop windows
+
+- id: sharex
+  title: ShareX
+
+- id: chat
+  title: Chat & streaming
+
+- id: games
+  title: Games
+
+- id: retro
+  title: Retro
+
+- id: seasonal
+  title: Seasonal
+
+- id: fun
+  title: Fun
