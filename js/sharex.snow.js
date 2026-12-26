@@ -14,10 +14,17 @@
     const AREA_PER_FLAKE = 7500;
     const MOUSE_RADIUS = 130;
     const FADE_IN_SECONDS = 1.5;
+    const PILE_TARGETS = ".btn, img";
+    const PILE_EXCLUDED = "footer, .modal";
+    const PILE_STEP = 3;
+    const PILE_SPREAD = 14;
+    const PILE_GROWTH = 0.25;
+    const PILE_MARGIN = 6;
 
     let width = 0;
     let height = 0;
     let flakes = [];
+    let piles = [];
     let elapsed = 0;
     let lastTime = 0;
     let lastScroll = window.scrollY;
@@ -25,6 +32,7 @@
     let mouseY = -9999;
 
     const random = (min, max) => min + Math.random() * (max - min);
+    const clamp = (value, min, max) => Math.min(Math.max(value, min), max);
     const wrap = (value, min, max) => min + (((value - min) % (max - min)) + (max - min)) % (max - min);
 
     function createSprite(draw) {
@@ -115,6 +123,7 @@
             flake.sprite = softDot;
             flake.size = 2 + flake.depth * 7;
             flake.alpha = 0.25 + flake.depth * 0.75;
+            flake.lands = Math.random() < 0.6;
         } else if (kind < 0.96) {
             // Rotating crystals
             flake.depth = random(0.5, 0.95);
@@ -122,6 +131,7 @@
             flake.size = 6 + flake.depth * 14;
             flake.alpha = 0.3 + flake.depth * 0.45;
             flake.spin = random(-0.9, 0.9);
+            flake.lands = Math.random() < 0.6;
         } else {
             // Out of focus flakes close to the camera
             flake.depth = random(1.1, 1.5);
@@ -157,7 +167,239 @@
         flakes.sort((a, b) => a.depth - b.depth);
     }
 
+    function createPile(target) {
+        const pileCanvas = document.createElement("canvas");
+        pileCanvas.setAttribute("aria-hidden", "true");
+        pileCanvas.style.cssText = "position: absolute; z-index: 998; pointer-events: none; display: none;";
+        document.body.appendChild(pileCanvas);
+
+        return {
+            target: target,
+            canvas: pileCanvas,
+            ctx: pileCanvas.getContext("2d"),
+            seed: random(0, 100),
+            width: 0,
+            height: 0,
+            snow: [],
+            lastSeen: 0,
+            visible: false,
+            dirty: false
+        };
+    }
+
+    // Distance from the top of the image to its first opaque pixel for each column, so snow follows transparent images
+    function getImageTops(image, columns, targetHeight) {
+        const tops = new Array(columns).fill(0);
+
+        try {
+            const rows = Math.min(Math.ceil(targetHeight), 400);
+            const sample = document.createElement("canvas");
+            sample.width = columns;
+            sample.height = rows;
+            const sampleCtx = sample.getContext("2d", { willReadFrequently: true });
+            sampleCtx.drawImage(image, 0, 0, columns, rows);
+            const data = sampleCtx.getImageData(0, 0, columns, rows).data;
+
+            for (let i = 0; i < columns; i++) {
+                let row = 0;
+                while (row < rows && data[(row * columns + i) * 4 + 3] < 128) {
+                    row++;
+                }
+                tops[i] = row / rows * targetHeight;
+            }
+        } catch {
+            // Images from other origins can't be read, treat them as opaque
+        }
+
+        return tops;
+    }
+
+    // Calculates where the snow rests (tops) and how high it can get (caps)
+    function buildPile(pile, newWidth, newHeight) {
+        const columns = Math.max(2, Math.round(newWidth / PILE_STEP) + 1);
+        const oldSnow = pile.snow;
+        const radius = Math.min(parseFloat(getComputedStyle(pile.target).borderTopLeftRadius) || 0, newHeight / 2, newWidth / 2);
+        const maxSnow = Math.min(18, 5 + newHeight * 0.1);
+
+        pile.width = newWidth;
+        pile.height = newHeight;
+        pile.step = newWidth / (columns - 1);
+        pile.tops = pile.target.tagName === "IMG" ? getImageTops(pile.target, columns, newHeight) : new Array(columns).fill(0);
+
+        // Rounded corners
+        for (let i = 0; i < columns; i++) {
+            const edge = Math.min(i, columns - 1 - i) * pile.step;
+            if (edge < radius) {
+                pile.tops[i] = Math.max(pile.tops[i], radius - Math.sqrt(radius * radius - (radius - edge) * (radius - edge)));
+            }
+        }
+
+        // Snow gets thinner towards the edges and where the surface is steep or missing
+        const solid = pile.tops.map(top => top < newHeight / 2);
+        const edges = new Array(columns).fill(0);
+        for (let i = 0; i < columns; i++) {
+            edges[i] = solid[i] ? (i ? edges[i - 1] + pile.step : 0) : 0;
+        }
+        for (let i = columns - 1; i >= 0; i--) {
+            edges[i] = Math.min(edges[i], solid[i] && i < columns - 1 ? edges[i + 1] + pile.step : 0);
+        }
+
+        pile.caps = pile.tops.map((top, i) => {
+            const x = i * pile.step;
+            const slope = Math.abs(pile.tops[Math.min(i + 1, columns - 1)] - pile.tops[Math.max(i - 1, 0)]) / (pile.step * 2);
+            const bumps = 0.78 + Math.sin(x * 0.021 + pile.seed) * 0.13 + Math.sin(x * 0.057 + pile.seed * 2) * 0.09;
+            const taper = Math.pow(Math.sin(Math.min(edges[i] / 26, 1) * Math.PI / 2), 0.7);
+            return solid[i] ? maxSnow * bumps * taper / (1 + (edges[i] > radius ? slope * slope : 0)) : 0;
+        });
+
+        pile.snow = pile.caps.map((cap, i) => {
+            const old = oldSnow.length ? oldSnow[Math.round(i / (columns - 1) * (oldSnow.length - 1))] : 0;
+            return Math.min(old, cap);
+        });
+
+        const ratio = Math.min(window.devicePixelRatio || 1, 2);
+        const deepest = Math.max(0, ...pile.tops.filter((top, i) => solid[i]));
+        const canvasWidth = Math.ceil(newWidth);
+        const canvasHeight = Math.ceil(maxSnow + deepest + PILE_MARGIN * 2);
+        pile.offset = maxSnow + PILE_MARGIN;
+        pile.canvas.width = Math.round(canvasWidth * ratio);
+        pile.canvas.height = Math.round(canvasHeight * ratio);
+        pile.canvas.style.width = canvasWidth + "px";
+        pile.canvas.style.height = canvasHeight + "px";
+        pile.ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+        pile.dirty = true;
+    }
+
+    function updatePiles() {
+        // Read every position first, so the style changes below don't cause extra layouts
+        const rects = piles.map(pile => pile.target.getBoundingClientRect());
+
+        piles.forEach((pile, index) => {
+            const rect = rects[index];
+            const target = pile.target;
+            const ready = target.tagName !== "IMG" || (target.complete && target.naturalWidth > 0);
+            const shown = ready && rect.width > 0 && rect.height > 0 && !target.closest(".collapsing");
+            pile.canvas.style.display = shown ? "block" : "none";
+            pile.visible = shown && rect.bottom > 0 && rect.top < height + 50;
+
+            if (!shown) {
+                pile.lastSeen = elapsed;
+                return;
+            }
+
+            if (!pile.visible) {
+                return;
+            }
+
+            if (Math.abs(rect.width - pile.width) > 0.5 || Math.abs(rect.height - pile.height) > 0.5) {
+                buildPile(pile, rect.width, rect.height);
+            }
+
+            // Add the snow that would have fallen while it was scrolled out of view
+            const missed = elapsed - pile.lastSeen;
+            pile.lastSeen = elapsed;
+            if (missed > 0.5) {
+                pile.snow = pile.snow.map((snow, i) => {
+                    const cap = pile.caps[i];
+                    return cap > 0 ? cap - (cap - snow) * Math.exp(-missed * PILE_GROWTH / cap) : 0;
+                });
+                pile.dirty = true;
+            }
+
+            pile.left = rect.left;
+            pile.top = rect.top;
+
+            // Positioned on the page instead of the screen, so it stays attached while scrolling
+            const left = (rect.left + window.scrollX).toFixed(1) + "px";
+            const top = (rect.top + window.scrollY - pile.offset).toFixed(1) + "px";
+            if (pile.canvas.style.left !== left) {
+                pile.canvas.style.left = left;
+            }
+            if (pile.canvas.style.top !== top) {
+                pile.canvas.style.top = top;
+            }
+        });
+    }
+
+    function land(flake, previousY) {
+        for (const pile of piles) {
+            const x = flake.x - pile.left;
+            if (!pile.visible || x < 0 || x > pile.width) {
+                continue;
+            }
+
+            const column = Math.round(x / pile.step);
+            const surface = pile.top + pile.tops[column] - pile.snow[column];
+            if (pile.caps[column] <= 0 || previousY >= surface || flake.y < surface) {
+                continue;
+            }
+
+            const amount = Math.min(flake.size * 0.4, 4);
+            const reach = Math.ceil(PILE_SPREAD * 2.5 / pile.step);
+            for (let i = Math.max(0, column - reach); i <= Math.min(pile.snow.length - 1, column + reach); i++) {
+                const cap = pile.caps[i];
+                if (cap > 0) {
+                    const distance = (i - column) * pile.step / PILE_SPREAD;
+                    pile.snow[i] += amount * Math.exp(-distance * distance / 2) * Math.max(0, 1 - pile.snow[i] / cap);
+                    pile.snow[i] = Math.min(pile.snow[i], cap);
+                }
+            }
+            pile.dirty = true;
+
+            flake.x = random(0, width);
+            flake.y = -flake.size;
+            flake.pushX = flake.pushY = 0;
+            return;
+        }
+    }
+
+    function drawPile(pile) {
+        const c = pile.ctx;
+        const last = pile.snow.length - 1;
+
+        // Fills the snow between the surface and the given part of its height
+        const fill = (part, color, blur) => {
+            c.fillStyle = color;
+            c.shadowBlur = blur;
+            c.beginPath();
+            for (let start = 0; start <= last; start++) {
+                if (pile.caps[start] <= 0) {
+                    continue;
+                }
+
+                let end = start;
+                while (end < last && pile.caps[end + 1] > 0) {
+                    end++;
+                }
+
+                const from = Math.max(start - 1, 0);
+                const to = Math.min(end + 1, last);
+                const bottom = i => pile.offset + pile.tops[clamp(i, start, end)] + Math.min(pile.snow[i], 1.5);
+                const top = i => pile.offset + pile.tops[clamp(i, start, end)] - pile.snow[i] * part;
+
+                c.moveTo(from * pile.step, bottom(from));
+                for (let i = from; i <= to; i++) {
+                    c.lineTo(i * pile.step, top(i));
+                }
+                for (let i = to; i >= from; i--) {
+                    c.lineTo(i * pile.step, bottom(i));
+                }
+                c.closePath();
+                start = end;
+            }
+            c.fill();
+        };
+
+        c.clearRect(0, 0, pile.canvas.width, pile.canvas.height);
+        c.shadowColor = "rgba(225, 238, 255, 0.8)";
+        fill(1, "#f6faff", 3);
+        fill(0.55, "rgba(178, 205, 236, 0.35)", 0);
+        fill(0.25, "rgba(150, 184, 224, 0.35)", 0);
+        pile.dirty = false;
+    }
+
     function update(flake, dt, wind, scroll) {
+        const previousY = flake.y;
         const sway = Math.sin(elapsed * flake.swaySpeed + flake.phase) * 14;
         const dx = flake.x - mouseX;
         const dy = flake.y - mouseY;
@@ -180,6 +422,11 @@
 
         flake.x = wrap(flake.x, -flake.size, width + flake.size);
         flake.y = wrap(flake.y, -flake.size, height + flake.size);
+
+        // Scrolling moves flakes across the piles, those shouldn't land
+        if (flake.lands && Math.abs(scroll) < 2) {
+            land(flake, previousY);
+        }
     }
 
     function draw(flake, fade) {
@@ -200,6 +447,7 @@
     function frame(time) {
         if (reducedMotion.matches) {
             canvas.remove();
+            piles.forEach(pile => pile.canvas.remove());
             return;
         }
 
@@ -215,10 +463,18 @@
         const wind = Math.sin(elapsed * 0.13) * 32 + Math.sin(elapsed * 0.37 + 1) * 16;
         const fade = Math.min(elapsed / FADE_IN_SECONDS, 1);
 
+        updatePiles();
+
         ctx.clearRect(0, 0, width, height);
         for (const flake of flakes) {
             update(flake, dt, wind, scroll);
             draw(flake, fade);
+        }
+
+        for (const pile of piles) {
+            if (pile.visible && pile.dirty) {
+                drawPile(pile);
+            }
         }
 
         requestAnimationFrame(frame);
@@ -228,6 +484,7 @@
     // Stays under the navbar dropdowns (1000) and never blocks clicks
     canvas.style.cssText = "position: fixed; top: 0; left: 0; width: 100%; height: 100%; z-index: 999; pointer-events: none;";
     document.body.appendChild(canvas);
+    piles = Array.from(document.querySelectorAll(PILE_TARGETS)).filter(target => !target.closest(PILE_EXCLUDED)).map(createPile);
 
     window.addEventListener("resize", resize);
     window.addEventListener("pointermove", event => {
