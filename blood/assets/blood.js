@@ -368,14 +368,13 @@
     if (codeBlock) obs.observe(codeBlock);
   }
 
-  // Tool clips: load near the viewport, play only while visible. The poster still stays for reduced motion and no JS.
-  var clips = Array.prototype.slice.call(document.querySelectorAll("video[data-src]"));
+  // Tool clips: load and play only while visible (preload="none"). The poster still stays for reduced motion and no JS.
+  var clips = Array.prototype.slice.call(document.querySelectorAll("video.plate-video"));
   function syncClip(v) {
     if (hidden || animPaused || reducedMotion || !visMap.get(v)) {
       v.pause();
       return;
     }
-    if (!v.src) v.src = v.getAttribute("data-src");
     v.muted = true;
     var started = v.play();
     if (started && started.catch) started.catch(function () {});
