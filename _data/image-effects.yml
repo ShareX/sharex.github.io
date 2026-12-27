@@ -218,6 +218,6 @@
   title: Region capture
   author: Jaex
 
-- name: BloodBorder
-  title: Blood border
+- name: BloodLineBorder
+  title: Blood line border
   author: McoreD
