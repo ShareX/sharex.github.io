@@ -313,13 +313,43 @@
   var heroTitle = document.getElementById("hero-title");
   var codeBlock = document.querySelector(".blood-code");
   var heroBtn = document.getElementById("hero-download");
+  var motionBtn = document.getElementById("motion-toggle");
+  var animPaused = false;
+  try { animPaused = localStorage.getItem("sxb-anim-paused") === "1"; } catch (e) {}
 
-  // Pause CSS bleeding font loops when off-screen or when tab is hidden.
+  function applyAnimPaused() {
+    root.classList.toggle("is-anim-paused", animPaused);
+    if (motionBtn) {
+      motionBtn.setAttribute("aria-pressed", animPaused ? "true" : "false");
+      motionBtn.textContent = animPaused ? "Play" : "Pause";
+      motionBtn.setAttribute("aria-label", animPaused ? "Resume animations" : "Pause animations");
+    }
+    syncAnimPause(heroTitle);
+    syncAnimPause(codeBlock);
+    if (animPaused) {
+      pointerActive = false;
+      btnTiltTargetX = 0;
+      btnTiltTargetY = 0;
+      btnTiltCurX = 0;
+      btnTiltCurY = 0;
+      if (heroBtn) {
+        heroBtn.style.setProperty("--tilt-x", "0deg");
+        heroBtn.style.setProperty("--tilt-y", "0deg");
+      }
+      for (var pi = 0; pi < dripLetters.length; pi++) {
+        dripLetters[pi].cur = BASE_DRIP;
+        dripLetters[pi].target = BASE_DRIP;
+        dripLetters[pi].el.style.setProperty("--drip", String(BASE_DRIP));
+      }
+    }
+  }
+
+  // Pause CSS bleeding font loops when off-screen, tab is hidden, or user pauses animations.
   var visMap = new WeakMap();
   function syncAnimPause(el) {
     if (!el) return;
     var onScreen = visMap.has(el) ? visMap.get(el) : true;
-    if (hidden || !onScreen) {
+    if (hidden || animPaused || !onScreen) {
       el.classList.add("is-paused");
     } else {
       el.classList.remove("is-paused");
@@ -458,7 +488,7 @@
       }
     }
 
-    if (finePointer && !reducedMotion) {
+    if (finePointer && !reducedMotion && !animPaused) {
       for (var i = 0; i < dripLetters.length; i++) {
         var item = dripLetters[i];
         var diff = item.target - item.cur;
@@ -499,8 +529,9 @@
   }
 
   if (finePointer && !reducedMotion && hero) {
+    root.classList.add("js-drag-enabled");
     hero.addEventListener("pointermove", function (e) {
-      if (e.pointerType !== "mouse") return;
+      if (animPaused || e.pointerType !== "mouse") return;
       pointerActive = true;
       pointerX = e.clientX;
       pointerY = e.clientY;
@@ -516,7 +547,7 @@
     // ShareX-style region capture drag only on empty hero background / logo mark (never blocks text/links/buttons).
     var dragState = null;
     hero.addEventListener("pointerdown", function (e) {
-      if (e.pointerType !== "mouse" || e.button !== 0) return;
+      if (animPaused || e.pointerType !== "mouse" || e.button !== 0) return;
       var t = e.target;
       var allowDrag = (t === hero || t === hero.firstElementChild || (t && t.closest && t.closest(".hero-mark")));
       if (!allowDrag) return;
@@ -598,6 +629,14 @@
 
   if (!reducedMotion && rail) {
     document.documentElement.classList.add("js-motion");
+  }
+  applyAnimPaused();
+  if (motionBtn && !reducedMotion) {
+    motionBtn.addEventListener("click", function () {
+      animPaused = !animPaused;
+      try { localStorage.setItem("sxb-anim-paused", animPaused ? "1" : "0"); } catch (e) {}
+      applyAnimPaused();
+    });
   }
 
   positionThreadNodes();

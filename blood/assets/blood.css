@@ -387,6 +387,14 @@ a:hover {
   align-items: center;
   gap: 18px;
   flex-wrap: wrap;
+  margin-left: auto;
+}
+
+.topbar-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 0 0 auto;
 }
 
 .topbar-nav a {
@@ -418,6 +426,14 @@ a:hover {
 .theme-btn:hover {
   background: var(--surface-hover);
   color: var(--heading);
+}
+
+.motion-btn {
+  display: none;
+}
+
+.js-motion .motion-btn {
+  display: inline-flex;
 }
 
 /* Hero - fully visible on frame 0 without scrolling or waiting */
@@ -453,8 +469,9 @@ a:hover {
   text-transform: lowercase;
   font-palette: var(--drip-palette);
   font-feature-settings: "ss01" 1, "calt" 0;
+  --fall: 35;
   font-variation-settings: "DRIP" var(--drip, 52), "FALL" var(--fall);
-  animation: blood-fall 4.6s linear infinite;
+  animation: none;
   color: var(--heading);
   margin: 0 -0.08em 4px;
   padding: 0 0.08em 0.22em;
@@ -463,7 +480,12 @@ a:hover {
   mask-image: linear-gradient(to bottom, #000 0%, #000 72%, transparent 99%);
 }
 
-.hero h1.is-paused {
+.js-motion:not(.is-anim-paused) .hero h1 {
+  animation: blood-fall 4.6s linear infinite;
+}
+
+.hero h1.is-paused,
+.is-anim-paused .hero h1 {
   animation-play-state: paused;
 }
 
@@ -490,7 +512,7 @@ a:hover {
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .hero-hint {
+  .js-drag-enabled:not(.is-anim-paused) .hero-hint {
     display: block;
   }
 }
@@ -792,14 +814,32 @@ a:hover {
   line-height: 1.75;
   font-palette: var(--drip-palette);
   font-feature-settings: "calt" 1;
+  --fall: 35;
   font-variation-settings: "DRIP" 100, "FALL" var(--fall);
-  animation: blood-fall 4.6s linear infinite;
+  animation: none;
   tab-size: 4;
   color: var(--body);
 }
 
-.blood-code.is-paused {
+.js-motion:not(.is-anim-paused) .blood-code {
+  animation: blood-fall 4.6s linear infinite;
+}
+
+.blood-code.is-paused,
+.is-anim-paused .blood-code {
   animation-play-state: paused;
+}
+
+.is-anim-paused .plate-media::after,
+.is-anim-paused .btn-primary::before {
+  animation: none !important;
+  transition: none !important;
+  display: none !important;
+}
+
+.is-anim-paused .btn-primary {
+  transform: none !important;
+  transition: none !important;
 }
 
 .blood-code code {
@@ -1097,9 +1137,16 @@ a:hover {
   }
 
   .topbar-nav {
+    order: 3;
     width: 100%;
+    margin-left: 0;
     justify-content: space-between;
     gap: 10px;
+  }
+
+  .topbar-controls {
+    order: 2;
+    margin-left: auto;
   }
 
   .hero {
