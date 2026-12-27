@@ -579,6 +579,103 @@ body {
     padding-top: $container-padding-half;
     padding-bottom: $container-padding;
 
+    .image-effect-filters {
+        padding-bottom: $container-padding-half;
+        text-align: center;
+    }
+
+    .image-effect-search {
+        position: relative;
+        max-width: 520px;
+        margin: 0px auto $container-padding-half;
+
+        i {
+            position: absolute;
+            top: 50%;
+            left: 16px;
+            transform: translateY(-50%);
+            opacity: 0.6;
+            pointer-events: none;
+        }
+
+        input {
+            width: 100%;
+            padding: 12px 16px 12px 44px;
+            background-color: $background;
+            color: $text-color;
+            color-scheme: dark;
+            border: 1px solid lighten($background-highlight, 8%);
+            border-radius: 6px;
+            font-size: 16px;
+            font-weight: 300;
+
+            &::placeholder {
+                color: $text-color-alt;
+                opacity: 0.6;
+            }
+
+            &:focus {
+                border-color: $text-color-alt;
+                outline: none;
+            }
+        }
+    }
+
+    .image-effect-categories {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 8px;
+
+        button {
+            padding: 6px 14px;
+            background-color: $background-highlight;
+            color: $text-color-alt;
+            border: 1px solid transparent;
+            border-radius: 6px;
+            font-weight: 400;
+
+            span {
+                margin-left: 4px;
+                opacity: 0.6;
+            }
+
+            &:hover {
+                background-color: lighten($background-highlight, 5%);
+            }
+
+            &:focus-visible {
+                outline: $text-color solid 1px;
+            }
+
+            &.empty {
+                opacity: 0.45;
+            }
+
+            &[aria-pressed="true"] {
+                background-color: $text-color-alt;
+                color: $background;
+                opacity: 1;
+            }
+        }
+    }
+
+    .image-effect-status {
+        min-height: 1.5em;
+        margin: $container-padding-half 0px 0px;
+        color: $text-color-alt;
+        font-weight: 300;
+
+        button {
+            padding: 0px;
+            background: none;
+            color: inherit;
+            border: none;
+            font-weight: 400;
+            text-decoration: underline;
+        }
+    }
+
     .col-image-effect {
         padding: 0px $container-padding-half / 2;
     }
