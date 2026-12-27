@@ -339,6 +339,7 @@
       for (var pi = 0; pi < dripLetters.length; pi++) {
         dripLetters[pi].cur = BASE_DRIP;
         dripLetters[pi].target = BASE_DRIP;
+        dripLetters[pi].applied = BASE_DRIP;
         dripLetters[pi].el.style.setProperty("--drip", String(BASE_DRIP));
       }
     }
@@ -368,14 +369,45 @@
 
   // Interactive per-letter DRIP + subtle button tilt (fine pointer, motion enabled, single rAF loop)
   var dripLetters = [];
+  var btnCenter = null;
   var pointerActive = false;
+  var pointerDirty = false;
   var pointerX = 0;
   var pointerY = 0;
   var btnTiltTargetX = 0;
   var btnTiltTargetY = 0;
   var btnTiltCurX = 0;
   var btnTiltCurY = 0;
+  var lastScrollY = -1;
+  var forceScrollUpdate = true;
   var BASE_DRIP = 52;
+  var DRIP_STEP = 4;
+
+  function cachePointerRects() {
+    if (dripLetters.length > 0) {
+      for (var ci = 0; ci < dripLetters.length; ci++) {
+        var r = dripLetters[ci].el.getBoundingClientRect();
+        dripLetters[ci].cx = r.left + r.width * 0.5;
+        dripLetters[ci].cy = r.top + r.height * 0.5;
+      }
+    }
+    if (heroBtn) {
+      var br = heroBtn.getBoundingClientRect();
+      btnCenter = {
+        cx: br.left + br.width * 0.5,
+        cy: br.top + br.height * 0.5,
+        w: Math.max(br.width, 1),
+        h: Math.max(br.height, 1)
+      };
+    }
+  }
+
+  function snapDrip(val) {
+    var s = Math.round(val / DRIP_STEP) * DRIP_STEP;
+    if (s < BASE_DRIP) return BASE_DRIP;
+    if (s > 100) return 100;
+    return s;
+  }
 
   if (finePointer && !reducedMotion && heroTitle) {
     var rawTitle = heroTitle.textContent || "";
@@ -392,13 +424,17 @@
         sp.textContent = ch;
         sp.style.setProperty("--drip", String(BASE_DRIP));
         heroTitle.appendChild(sp);
-        dripLetters.push({ el: sp, cur: BASE_DRIP, target: BASE_DRIP });
+        dripLetters.push({ el: sp, cur: BASE_DRIP, target: BASE_DRIP, applied: BASE_DRIP, cx: 0, cy: 0 });
       }
+    }
+    cachePointerRects();
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(cachePointerRects);
     }
   }
 
   function updateTargetsFromPointer() {
-    if (!finePointer || reducedMotion) return;
+    if (!finePointer || reducedMotion || animPaused) return;
     if (dripLetters.length > 0) {
       for (var i = 0; i < dripLetters.length; i++) {
         var item = dripLetters[i];
@@ -406,25 +442,21 @@
           item.target = BASE_DRIP;
           continue;
         }
-        var r = item.el.getBoundingClientRect();
-        var cx = r.left + r.width * 0.5;
-        var cy = r.top + r.height * 0.5;
-        var dx = pointerX - cx;
-        var dy = pointerY - cy;
+        var dx = pointerX - item.cx;
+        var dy = pointerY - item.cy;
         var dist = Math.sqrt(dx * dx + dy * dy);
         // Resting drip sits at BASE_DRIP so letters nearest the mouse visibly surge up to 100.
         var near = Math.max(0, 1 - dist / 260);
-        item.target = Math.round(BASE_DRIP + near * (100 - BASE_DRIP));
+        item.target = BASE_DRIP + near * (100 - BASE_DRIP);
       }
     }
-    if (heroBtn) {
+    if (heroBtn && btnCenter) {
       if (!pointerActive) {
         btnTiltTargetX = 0;
         btnTiltTargetY = 0;
       } else {
-        var br = heroBtn.getBoundingClientRect();
-        var bx = (pointerX - (br.left + br.width * 0.5)) / Math.max(br.width, 1);
-        var by = (pointerY - (br.top + br.height * 0.5)) / Math.max(br.height, 1);
+        var bx = (pointerX - btnCenter.cx) / btnCenter.w;
+        var by = (pointerY - btnCenter.cy) / btnCenter.h;
         if (Math.abs(bx) < 1.15 && Math.abs(by) < 2.2) {
           btnTiltTargetY = Math.max(-2.5, Math.min(2.5, bx * 4));
           btnTiltTargetX = Math.max(-2.5, Math.min(2.5, -by * 3.2));
@@ -440,65 +472,82 @@
     ticking = false;
     if (hidden) return;
     var needsMore = false;
-    var vh = window.innerHeight || 800;
     var scrollY = window.scrollY || window.pageYOffset || 0;
-    var maxScroll = Math.max(document.documentElement.scrollHeight - vh, 1);
-    var progress = Math.min(Math.max(scrollY / maxScroll, 0), 1);
 
-    if (fillLine) {
-      var len = vh;
-      fillLine.style.strokeDasharray = String(len);
-      fillLine.style.strokeDashoffset = reducedMotion ? "0" : String(len * (1 - progress));
-    }
+    if (forceScrollUpdate || scrollY !== lastScrollY) {
+      forceScrollUpdate = false;
+      lastScrollY = scrollY;
+      var vh = window.innerHeight || 800;
+      var maxScroll = Math.max(document.documentElement.scrollHeight - vh, 1);
+      var progress = Math.min(Math.max(scrollY / maxScroll, 0), 1);
 
-    if (dropDot && !reducedMotion) {
-      dropDot.setAttribute("cy", String(Math.round(progress * vh)));
-      if (progress > 0.02 && progress < 0.99) {
-        dropDot.classList.add("is-active");
-      } else {
-        dropDot.classList.remove("is-active");
+      if (fillLine) {
+        var len = vh;
+        fillLine.style.strokeDasharray = String(len);
+        fillLine.style.strokeDashoffset = reducedMotion ? "0" : String(len * (1 - progress));
+      }
+
+      if (dropDot && !reducedMotion) {
+        dropDot.setAttribute("cy", String(Math.round(progress * vh)));
+        if (progress > 0.02 && progress < 0.99) {
+          dropDot.classList.add("is-active");
+        } else {
+          dropDot.classList.remove("is-active");
+        }
+      }
+
+      nodeButtons.forEach(function (btn) {
+        var target = document.getElementById(btn.dataset.stopId);
+        if (!target) return;
+        var top = target.getBoundingClientRect().top;
+        if (top <= vh * 0.72 || reducedMotion) {
+          btn.classList.add("is-lit");
+        } else {
+          btn.classList.remove("is-lit");
+        }
+      });
+
+      if (poolShape && downloads) {
+        var dlRect = downloads.getBoundingClientRect();
+        if (reducedMotion || dlRect.top < vh * 0.9) {
+          poolShape.classList.add("is-pooled");
+        }
+      }
+
+      if (mobileBar && hero && downloads) {
+        var heroOut = hero.getBoundingClientRect().bottom < 0;
+        var dlIn = downloads.getBoundingClientRect().top < vh * 0.85;
+        if (heroOut && !dlIn) {
+          mobileBar.classList.add("is-visible");
+        } else {
+          mobileBar.classList.remove("is-visible");
+        }
+      }
+
+      if (finePointer && !reducedMotion) {
+        cachePointerRects();
       }
     }
 
-    nodeButtons.forEach(function (btn) {
-      var target = document.getElementById(btn.dataset.stopId);
-      if (!target) return;
-      var top = target.getBoundingClientRect().top;
-      if (top <= vh * 0.72 || reducedMotion) {
-        btn.classList.add("is-lit");
-      } else {
-        btn.classList.remove("is-lit");
-      }
-    });
-
-    if (poolShape && downloads) {
-      var dlRect = downloads.getBoundingClientRect();
-      if (reducedMotion || dlRect.top < vh * 0.9) {
-        poolShape.classList.add("is-pooled");
-      }
-    }
-
-    if (mobileBar && hero && downloads) {
-      var heroOut = hero.getBoundingClientRect().bottom < 0;
-      var dlIn = downloads.getBoundingClientRect().top < vh * 0.85;
-      if (heroOut && !dlIn) {
-        mobileBar.classList.add("is-visible");
-      } else {
-        mobileBar.classList.remove("is-visible");
-      }
+    if (pointerDirty) {
+      pointerDirty = false;
+      updateTargetsFromPointer();
     }
 
     if (finePointer && !reducedMotion && !animPaused) {
       for (var i = 0; i < dripLetters.length; i++) {
         var item = dripLetters[i];
         var diff = item.target - item.cur;
-        if (Math.abs(diff) > 0.4) {
-          item.cur += diff * 0.22;
-          item.el.style.setProperty("--drip", String(Math.round(item.cur)));
+        if (Math.abs(diff) > 0.8) {
+          item.cur += diff * 0.25;
           needsMore = true;
-        } else if (item.cur !== item.target) {
+        } else {
           item.cur = item.target;
-          item.el.style.setProperty("--drip", String(item.target));
+        }
+        var snapped = snapDrip(item.cur);
+        if (snapped !== item.applied) {
+          item.applied = snapped;
+          item.el.style.setProperty("--drip", String(snapped));
         }
       }
       if (heroBtn) {
@@ -535,12 +584,12 @@
       pointerActive = true;
       pointerX = e.clientX;
       pointerY = e.clientY;
-      updateTargetsFromPointer();
+      pointerDirty = true;
       scheduleRender();
     }, { passive: true });
     hero.addEventListener("pointerleave", function () {
       pointerActive = false;
-      updateTargetsFromPointer();
+      pointerDirty = true;
       scheduleRender();
     }, { passive: true });
 
@@ -648,6 +697,8 @@
   window.addEventListener("resize", function () {
     positionThreadNodes();
     syncScanDistances();
+    forceScrollUpdate = true;
+    cachePointerRects();
     scheduleRender();
   }, { passive: true });
 

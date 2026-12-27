@@ -143,16 +143,16 @@ layout: null
           </div>
           <pre class="blood-code" tabindex="0"><code>/// Hash Checker: CRC-32, MD5 and SHA hashes of files and text, with its own window.
 /// The contract is `contracts/hash-checker.md`.
-namespace hash_checker
+<span class="bk">namespace</span> hash_checker
 
-pub const VERSION: str = "0.4.1"
+<span class="bk">pub</span> <span class="bk">const</span> VERSION: str = "0.4.1"
 
-pub fn main() -&gt; u8 needs { std.sys.Fs, std.sys.Env, std.sys.Stdio, std.sys.Clock, std.sys.Process } {
+<span class="bk">pub</span> <span class="bk">fn</span> main() -&gt; u8 <span class="bk">needs</span> { std.sys.Fs, std.sys.Env, std.sys.Stdio, std.sys.Clock, std.sys.Process } {
     std.sys.Process.ignore_sigpipe()
-    let args: Vec&lt;std.bytes.Bytes&gt; = std.os.args_bytes()
-    match cli.run(args.view_of()) {
+    <span class="bk">let</span> args: Vec&lt;std.bytes.Bytes&gt; = std.os.args_bytes()
+    <span class="bk">match</span> cli.run(args.view_of()) {
         .Exit { code } =&gt; code,
-        .Window { start } =&gt; provide { ui.WindowHost } { window.run(start) },
+        .Window { start } =&gt; <span class="bk">provide</span> { ui.WindowHost } { window.run(start) },
     }
 }</code></pre>
         </div>

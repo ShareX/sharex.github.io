@@ -23,6 +23,9 @@
 }
 
 @keyframes blood-fall {
+  from {
+    --fall: 0;
+  }
   to {
     --fall: 100;
   }
@@ -814,20 +817,26 @@ a:hover {
   line-height: 1.75;
   font-palette: var(--drip-palette);
   font-feature-settings: "calt" 1;
-  --fall: 35;
-  font-variation-settings: "DRIP" 100, "FALL" var(--fall);
+  font-variation-settings: "DRIP" 0, "FALL" 0;
   animation: none;
   tab-size: 4;
   color: var(--body);
 }
 
-.js-motion:not(.is-anim-paused) .blood-code {
+.blood-code .bk {
+  --fall: 35;
+  font-variation-settings: "DRIP" 100, "FALL" var(--fall);
+  animation: none;
+}
+
+.js-motion:not(.is-anim-paused) .blood-code .bk {
   animation: blood-fall 4.6s linear infinite;
 }
 
-.blood-code.is-paused,
-.is-anim-paused .blood-code {
-  animation-play-state: paused;
+.blood-code.is-paused .bk,
+.is-anim-paused .blood-code .bk {
+  animation: none;
+  --fall: 35;
 }
 
 .is-anim-paused .plate-media::after,
@@ -1245,7 +1254,7 @@ a:hover {
 
 @media (prefers-reduced-motion: reduce) {
   .hero h1,
-  .blood-code {
+  .blood-code .bk {
     animation: none !important;
     --fall: 35 !important;
     font-variation-settings: "DRIP" 100, "FALL" 35 !important;
