@@ -326,6 +326,7 @@
     }
     syncAnimPause(heroTitle);
     syncAnimPause(codeBlock);
+    clips.forEach(syncClip);
     if (animPaused) {
       pointerActive = false;
       btnTiltTargetX = 0;
@@ -365,6 +366,28 @@
     }, { rootMargin: "40px 0px" });
     if (heroTitle) obs.observe(heroTitle);
     if (codeBlock) obs.observe(codeBlock);
+  }
+
+  // Tool clips: load near the viewport, play only while visible. The poster still stays for reduced motion and no JS.
+  var clips = Array.prototype.slice.call(document.querySelectorAll("video[data-src]"));
+  function syncClip(v) {
+    if (hidden || animPaused || reducedMotion || !visMap.get(v)) {
+      v.pause();
+      return;
+    }
+    if (!v.src) v.src = v.getAttribute("data-src");
+    v.muted = true;
+    var started = v.play();
+    if (started && started.catch) started.catch(function () {});
+  }
+  if (typeof IntersectionObserver === "function" && !reducedMotion) {
+    var clipObs = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        visMap.set(entry.target, entry.isIntersecting);
+        syncClip(entry.target);
+      });
+    }, { threshold: 0.25 });
+    clips.forEach(function (v) { clipObs.observe(v); });
   }
 
   // Interactive per-letter DRIP + subtle button tilt (fine pointer, motion enabled, single rAF loop)
@@ -706,6 +729,7 @@
     hidden = document.hidden;
     syncAnimPause(heroTitle);
     syncAnimPause(codeBlock);
+    clips.forEach(syncClip);
     if (!hidden) scheduleRender();
   });
 })();
