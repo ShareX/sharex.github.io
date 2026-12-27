@@ -932,6 +932,11 @@ a:hover {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .thread-fill {
+    stroke-dasharray: none !important;
+    stroke-dashoffset: 0 !important;
+  }
+
   .thread-drop {
     display: none !important;
   }

@@ -304,7 +304,7 @@
     if (fillLine) {
       var len = vh;
       fillLine.style.strokeDasharray = String(len);
-      fillLine.style.strokeDashoffset = String(len * (1 - progress));
+      fillLine.style.strokeDashoffset = reducedMotion ? "0" : String(len * (1 - progress));
     }
 
     if (dropDot && !reducedMotion) {
