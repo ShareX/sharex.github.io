@@ -453,11 +453,14 @@ a:hover {
   text-transform: lowercase;
   font-palette: var(--drip-palette);
   font-feature-settings: "ss01" 1, "calt" 0;
-  font-variation-settings: "DRIP" var(--drip, 100), "FALL" var(--fall);
+  font-variation-settings: "DRIP" var(--drip, 52), "FALL" var(--fall);
   animation: blood-fall 4.6s linear infinite;
   color: var(--heading);
-  margin: 0;
-  padding-bottom: 0.1em;
+  margin: 0 -0.08em 4px;
+  padding: 0 0.08em 0.22em;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 72%, transparent 99%);
+  mask-image: linear-gradient(to bottom, #000 0%, #000 72%, transparent 99%);
 }
 
 .hero h1.is-paused {
@@ -466,7 +469,7 @@ a:hover {
 
 .hero h1 .drip-ch {
   display: inline-block;
-  font-variation-settings: "DRIP" var(--drip, 100), "FALL" var(--fall);
+  font-variation-settings: "DRIP" var(--drip, 52), "FALL" var(--fall);
   will-change: font-variation-settings;
 }
 

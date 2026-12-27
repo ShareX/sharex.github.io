@@ -345,7 +345,7 @@
   var btnTiltTargetY = 0;
   var btnTiltCurX = 0;
   var btnTiltCurY = 0;
-  var BASE_DRIP = 100;
+  var BASE_DRIP = 52;
 
   if (finePointer && !reducedMotion && heroTitle) {
     var rawTitle = heroTitle.textContent || "";
@@ -382,9 +382,9 @@
         var dx = pointerX - cx;
         var dy = pointerY - cy;
         var dist = Math.sqrt(dx * dx + dy * dy);
-        // Nearest letters surge to 100; distant letters pull gently back to 38.
+        // Resting drip sits at BASE_DRIP so letters nearest the mouse visibly surge up to 100.
         var near = Math.max(0, 1 - dist / 260);
-        item.target = Math.round(38 + near * 62);
+        item.target = Math.round(BASE_DRIP + near * (100 - BASE_DRIP));
       }
     }
     if (heroBtn) {
