@@ -1038,6 +1038,7 @@ a:hover {
 .dl-link {
   display: inline-flex;
   align-items: center;
+  vertical-align: middle;
   gap: 6px;
   font-family: var(--mono);
   font-size: 0.82rem;
