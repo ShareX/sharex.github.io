@@ -247,6 +247,7 @@
   var stops = [
     { id: "hero", label: "Top" },
     { id: "why", label: "Why Blood" },
+    { id: "code", label: "Code" },
     { id: "tools", label: "Tools" },
     { id: "platforms", label: "Platforms" },
     { id: "downloads", label: "Downloads" }
@@ -308,10 +309,107 @@
 
   var ticking = false;
   var hidden = document.hidden;
+  var finePointer = !!(window.matchMedia && window.matchMedia("(hover: hover) and (pointer: fine)").matches);
+  var heroTitle = document.getElementById("hero-title");
+  var codeBlock = document.querySelector(".blood-code");
+  var heroBtn = document.getElementById("hero-download");
+
+  // Pause CSS bleeding font loops when off-screen or when tab is hidden.
+  var visMap = new WeakMap();
+  function syncAnimPause(el) {
+    if (!el) return;
+    var onScreen = visMap.has(el) ? visMap.get(el) : true;
+    if (hidden || !onScreen) {
+      el.classList.add("is-paused");
+    } else {
+      el.classList.remove("is-paused");
+    }
+  }
+  if (typeof IntersectionObserver === "function") {
+    var obs = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        visMap.set(entry.target, entry.isIntersecting);
+        syncAnimPause(entry.target);
+      });
+    }, { rootMargin: "40px 0px" });
+    if (heroTitle) obs.observe(heroTitle);
+    if (codeBlock) obs.observe(codeBlock);
+  }
+
+  // Interactive per-letter DRIP + subtle button tilt (fine pointer, motion enabled, single rAF loop)
+  var dripLetters = [];
+  var pointerActive = false;
+  var pointerX = 0;
+  var pointerY = 0;
+  var btnTiltTargetX = 0;
+  var btnTiltTargetY = 0;
+  var btnTiltCurX = 0;
+  var btnTiltCurY = 0;
+  var BASE_DRIP = 100;
+
+  if (finePointer && !reducedMotion && heroTitle) {
+    var rawTitle = heroTitle.textContent || "";
+    heroTitle.setAttribute("aria-label", rawTitle);
+    heroTitle.textContent = "";
+    for (var ci = 0; ci < rawTitle.length; ci++) {
+      var ch = rawTitle.charAt(ci);
+      if (ch === " ") {
+        heroTitle.appendChild(document.createTextNode(" "));
+      } else {
+        var sp = document.createElement("span");
+        sp.className = "drip-ch";
+        sp.setAttribute("aria-hidden", "true");
+        sp.textContent = ch;
+        sp.style.setProperty("--drip", String(BASE_DRIP));
+        heroTitle.appendChild(sp);
+        dripLetters.push({ el: sp, cur: BASE_DRIP, target: BASE_DRIP });
+      }
+    }
+  }
+
+  function updateTargetsFromPointer() {
+    if (!finePointer || reducedMotion) return;
+    if (dripLetters.length > 0) {
+      for (var i = 0; i < dripLetters.length; i++) {
+        var item = dripLetters[i];
+        if (!pointerActive) {
+          item.target = BASE_DRIP;
+          continue;
+        }
+        var r = item.el.getBoundingClientRect();
+        var cx = r.left + r.width * 0.5;
+        var cy = r.top + r.height * 0.5;
+        var dx = pointerX - cx;
+        var dy = pointerY - cy;
+        var dist = Math.sqrt(dx * dx + dy * dy);
+        // Nearest letters surge to 100; distant letters pull gently back to 38.
+        var near = Math.max(0, 1 - dist / 260);
+        item.target = Math.round(38 + near * 62);
+      }
+    }
+    if (heroBtn) {
+      if (!pointerActive) {
+        btnTiltTargetX = 0;
+        btnTiltTargetY = 0;
+      } else {
+        var br = heroBtn.getBoundingClientRect();
+        var bx = (pointerX - (br.left + br.width * 0.5)) / Math.max(br.width, 1);
+        var by = (pointerY - (br.top + br.height * 0.5)) / Math.max(br.height, 1);
+        if (Math.abs(bx) < 1.15 && Math.abs(by) < 2.2) {
+          btnTiltTargetY = Math.max(-2.5, Math.min(2.5, bx * 4));
+          btnTiltTargetX = Math.max(-2.5, Math.min(2.5, -by * 3.2));
+        } else {
+          btnTiltTargetX = 0;
+          btnTiltTargetY = 0;
+        }
+      }
+    }
+  }
 
   function renderFrame() {
     ticking = false;
     if (hidden) return;
+    var needsMore = false;
     var vh = window.innerHeight || 800;
     var scrollY = window.scrollY || window.pageYOffset || 0;
     var maxScroll = Math.max(document.documentElement.scrollHeight - vh, 1);
@@ -359,6 +457,39 @@
         mobileBar.classList.remove("is-visible");
       }
     }
+
+    if (finePointer && !reducedMotion) {
+      for (var i = 0; i < dripLetters.length; i++) {
+        var item = dripLetters[i];
+        var diff = item.target - item.cur;
+        if (Math.abs(diff) > 0.4) {
+          item.cur += diff * 0.22;
+          item.el.style.setProperty("--drip", String(Math.round(item.cur)));
+          needsMore = true;
+        } else if (item.cur !== item.target) {
+          item.cur = item.target;
+          item.el.style.setProperty("--drip", String(item.target));
+        }
+      }
+      if (heroBtn) {
+        var txDiff = btnTiltTargetX - btnTiltCurX;
+        var tyDiff = btnTiltTargetY - btnTiltCurY;
+        if (Math.abs(txDiff) > 0.05 || Math.abs(tyDiff) > 0.05) {
+          btnTiltCurX += txDiff * 0.22;
+          btnTiltCurY += tyDiff * 0.22;
+          heroBtn.style.setProperty("--tilt-x", btnTiltCurX.toFixed(2) + "deg");
+          heroBtn.style.setProperty("--tilt-y", btnTiltCurY.toFixed(2) + "deg");
+          needsMore = true;
+        } else if (btnTiltCurX !== btnTiltTargetX || btnTiltCurY !== btnTiltTargetY) {
+          btnTiltCurX = btnTiltTargetX;
+          btnTiltCurY = btnTiltTargetY;
+          heroBtn.style.setProperty("--tilt-x", btnTiltCurX.toFixed(2) + "deg");
+          heroBtn.style.setProperty("--tilt-y", btnTiltCurY.toFixed(2) + "deg");
+        }
+      }
+    }
+
+    if (needsMore) scheduleRender();
   }
 
   function scheduleRender() {
@@ -367,22 +498,124 @@
     window.requestAnimationFrame(renderFrame);
   }
 
+  if (finePointer && !reducedMotion && hero) {
+    hero.addEventListener("pointermove", function (e) {
+      if (e.pointerType !== "mouse") return;
+      pointerActive = true;
+      pointerX = e.clientX;
+      pointerY = e.clientY;
+      updateTargetsFromPointer();
+      scheduleRender();
+    }, { passive: true });
+    hero.addEventListener("pointerleave", function () {
+      pointerActive = false;
+      updateTargetsFromPointer();
+      scheduleRender();
+    }, { passive: true });
+
+    // ShareX-style region capture drag only on empty hero background / logo mark (never blocks text/links/buttons).
+    var dragState = null;
+    hero.addEventListener("pointerdown", function (e) {
+      if (e.pointerType !== "mouse" || e.button !== 0) return;
+      var t = e.target;
+      var allowDrag = (t === hero || t === hero.firstElementChild || (t && t.closest && t.closest(".hero-mark")));
+      if (!allowDrag) return;
+      e.preventDefault();
+      var hr = hero.getBoundingClientRect();
+      var box = document.createElement("div");
+      box.className = "capture-rect";
+      var badge = document.createElement("span");
+      badge.className = "capture-badge";
+      badge.textContent = "0 x 0 px";
+      box.appendChild(badge);
+      dragState = {
+        id: e.pointerId,
+        sx: e.clientX - hr.left,
+        sy: e.clientY - hr.top,
+        box: box,
+        badge: badge,
+        mounted: false
+      };
+      if (hero.setPointerCapture) {
+        try { hero.setPointerCapture(e.pointerId); } catch (err) {}
+      }
+    });
+
+    hero.addEventListener("pointermove", function (e) {
+      if (!dragState || e.pointerId !== dragState.id) return;
+      var hr = hero.getBoundingClientRect();
+      var cx = Math.max(0, Math.min(hr.width, e.clientX - hr.left));
+      var cy = Math.max(0, Math.min(hr.height, e.clientY - hr.top));
+      var w = Math.abs(cx - dragState.sx);
+      var h = Math.abs(cy - dragState.sy);
+      if (w < 8 && h < 8) return;
+      if (!dragState.mounted) {
+        hero.appendChild(dragState.box);
+        dragState.mounted = true;
+      }
+      var left = Math.min(cx, dragState.sx);
+      var top = Math.min(cy, dragState.sy);
+      dragState.box.style.left = Math.round(left) + "px";
+      dragState.box.style.top = Math.round(top) + "px";
+      dragState.box.style.width = Math.round(w) + "px";
+      dragState.box.style.height = Math.round(h) + "px";
+      dragState.badge.textContent = Math.round(w) + " x " + Math.round(h) + " px";
+    });
+
+    function finishDrag() {
+      if (!dragState) return;
+      var box = dragState.box;
+      var mounted = dragState.mounted;
+      dragState = null;
+      if (!mounted) return;
+      var bw = box.offsetWidth;
+      var count = Math.max(2, Math.min(5, Math.round(bw / 65)));
+      for (var d = 0; d < count; d++) {
+        var drip = document.createElement("span");
+        drip.className = "capture-drip";
+        var pct = ((d + 0.5) / count) * 90 + 5;
+        drip.style.left = pct.toFixed(1) + "%";
+        drip.style.animationDelay = (d * 55) + "ms";
+        box.appendChild(drip);
+      }
+      box.classList.add("is-melting");
+      window.setTimeout(function () {
+        if (box.parentNode) box.parentNode.removeChild(box);
+      }, 950);
+    }
+
+    hero.addEventListener("pointerup", finishDrag);
+    hero.addEventListener("pointercancel", finishDrag);
+  }
+
+  // Set exact OCR scan-line sweep distance on tool screenshots once layout is known.
+  function syncScanDistances() {
+    var plates = document.querySelectorAll(".plate-media");
+    for (var i = 0; i < plates.length; i++) {
+      plates[i].style.setProperty("--scan-dist", (plates[i].offsetHeight + 12) + "px");
+    }
+  }
+
   if (!reducedMotion && rail) {
     document.documentElement.classList.add("js-motion");
   }
 
   positionThreadNodes();
+  syncScanDistances();
   renderFrame();
 
   // Keep scroll listener active even under reduced motion so the mobile download bar toggles cleanly.
   window.addEventListener("scroll", scheduleRender, { passive: true });
   window.addEventListener("resize", function () {
     positionThreadNodes();
+    syncScanDistances();
     scheduleRender();
   }, { passive: true });
 
   document.addEventListener("visibilitychange", function () {
     hidden = document.hidden;
+    syncAnimPause(heroTitle);
+    syncAnimPause(codeBlock);
     if (!hidden) scheduleRender();
   });
 })();

@@ -8,6 +8,69 @@
   font-display: swap;
 }
 
+@font-face {
+  font-family: "Blood Mono Drip";
+  src: url("/blood/assets/fonts/BloodMonoDrip.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@property --fall {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 0;
+}
+
+@keyframes blood-fall {
+  to {
+    --fall: 100;
+  }
+}
+
+@keyframes ocr-scan {
+  0% {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+  10% {
+    opacity: 0.95;
+  }
+  88% {
+    opacity: 0.9;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(var(--scan-dist, 360px));
+  }
+}
+
+@keyframes capture-drip-fall {
+  0% {
+    transform: scaleY(0.15) translateY(0);
+    opacity: 0.95;
+  }
+  70% {
+    transform: scaleY(1) translateY(44px);
+    opacity: 0.85;
+  }
+  100% {
+    transform: scaleY(1.25) translateY(82px);
+    opacity: 0;
+  }
+}
+
+@keyframes capture-melt-out {
+  0% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+}
+
 :root {
   color-scheme: dark;
   --bg: #0a0a0a;
@@ -34,7 +97,9 @@
   --thread-x: 32px;
   --max-w: 1020px;
   --mono: "Blood Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --mono-drip: "Blood Mono Drip", "Blood Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --drip-palette: dark;
 }
 
 @media (prefers-color-scheme: light) {
@@ -59,6 +124,7 @@
     --pool-b: #7b1123;
     --focus: #c81e3a;
     --blood-icon-ink: #c81e3a;
+    --drip-palette: light;
   }
 }
 
@@ -83,6 +149,7 @@
   --pool-b: #7b1123;
   --focus: #c81e3a;
   --blood-icon-ink: #c81e3a;
+  --drip-palette: light;
 }
 
 *, *::before, *::after {
@@ -355,11 +422,13 @@ a:hover {
 
 /* Hero - fully visible on frame 0 without scrolling or waiting */
 .hero {
-  padding: 48px 0 36px;
+  position: relative;
+  padding: 36px 0 40px;
   display: grid;
   grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.65fr);
   gap: 32px;
   align-items: center;
+  touch-action: manipulation;
 }
 
 .eyebrow {
@@ -372,25 +441,118 @@ a:hover {
   letter-spacing: 0.04em;
   text-transform: uppercase;
   color: var(--accent);
-  margin: 0 0 14px;
+  margin: 0 0 4px;
 }
 
 .hero h1 {
-  font-family: var(--mono);
-  font-size: clamp(2.4rem, 5.4vw, 4.1rem);
-  font-weight: 700;
-  line-height: 1.04;
-  letter-spacing: -0.03em;
+  font-family: var(--mono-drip);
+  font-size: clamp(2.45rem, 5.8vw, 4.35rem);
+  font-weight: 400;
+  line-height: 1.75;
+  letter-spacing: -0.025em;
+  text-transform: lowercase;
+  font-palette: var(--drip-palette);
+  font-feature-settings: "ss01" 1, "calt" 0;
+  font-variation-settings: "DRIP" var(--drip, 100), "FALL" var(--fall);
+  animation: blood-fall 4.6s linear infinite;
   color: var(--heading);
-  margin: 0 0 18px;
+  margin: 0;
+  padding-bottom: 0.1em;
+}
+
+.hero h1.is-paused {
+  animation-play-state: paused;
+}
+
+.hero h1 .drip-ch {
+  display: inline-block;
+  font-variation-settings: "DRIP" var(--drip, 100), "FALL" var(--fall);
+  will-change: font-variation-settings;
 }
 
 .hero-pitch {
-  font-size: 1.15rem;
+  font-size: 1.12rem;
   line-height: 1.55;
   color: var(--body);
   max-width: 58ch;
-  margin: 0 0 26px;
+  margin: 0 0 24px;
+}
+
+.hero-hint {
+  display: none;
+  margin: 10px 0 0;
+  font-family: var(--mono);
+  font-size: 0.74rem;
+  color: var(--muted);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .hero-hint {
+    display: block;
+  }
+}
+
+/* Interactive ShareX-style region capture box inside hero */
+.capture-rect {
+  position: absolute;
+  pointer-events: none;
+  z-index: 30;
+  border: 2px solid var(--thread);
+  background: rgba(220, 31, 58, 0.08);
+  border-radius: 2px;
+}
+
+.capture-rect::before,
+.capture-rect::after {
+  content: "";
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  border: 2px solid var(--accent);
+}
+
+.capture-rect::before {
+  top: -2px;
+  left: -2px;
+  border-right: 0;
+  border-bottom: 0;
+}
+
+.capture-rect::after {
+  bottom: -2px;
+  right: -2px;
+  border-left: 0;
+  border-top: 0;
+}
+
+.capture-badge {
+  position: absolute;
+  top: -28px;
+  left: -2px;
+  padding: 2px 7px;
+  border-radius: 3px;
+  background: var(--thread);
+  color: #ffffff;
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  font-weight: 600;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.capture-rect.is-melting {
+  animation: capture-melt-out 0.72s ease-in forwards;
+}
+
+.capture-drip {
+  position: absolute;
+  bottom: -2px;
+  width: 6px;
+  height: 22px;
+  border-radius: 0 0 999px 999px;
+  background: linear-gradient(180deg, var(--thread), var(--pool-b));
+  transform-origin: top center;
+  animation: capture-drip-fall 0.72s cubic-bezier(0.35, 0.05, 0.85, 0.6) forwards;
 }
 
 .hero-actions {
@@ -420,16 +582,41 @@ a:hover {
 }
 
 .btn-primary {
+  position: relative;
+  overflow: hidden;
   background: var(--btn-bg);
   color: var(--btn-text);
+  transform: perspective(480px) rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg));
+  transition: background-color 0.15s ease, transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.btn-primary::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.16), rgba(110, 13, 29, 0.28));
+  transform: translateY(102%);
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+}
+
+.btn-primary > * {
+  position: relative;
+  z-index: 1;
 }
 
 .btn-primary .bi {
   --blood-icon-ink: var(--btn-text);
 }
 
-.btn-primary:hover {
+.btn-primary:hover,
+.btn-primary:focus-visible {
   background: var(--btn-hover);
+}
+
+.btn-primary:hover::before,
+.btn-primary:focus-visible::before {
+  transform: translateY(0%);
 }
 
 .btn-secondary {
@@ -570,6 +757,59 @@ a:hover {
   color: var(--body);
 }
 
+/* Live Blood code sample (highlighted and bleeding via font alone, zero JS) */
+.blood-code-card {
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--surface);
+  overflow: hidden;
+}
+
+.blood-code-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--line);
+  background: var(--bg);
+  font-family: var(--mono);
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+
+.blood-code {
+  margin: 0;
+  padding: 18px 20px 2.1em;
+  overflow-x: auto;
+  font-family: var(--mono-drip);
+  font-size: clamp(0.76rem, 1.4vw, 0.92rem);
+  font-weight: 400;
+  line-height: 1.75;
+  font-palette: var(--drip-palette);
+  font-feature-settings: "calt" 1;
+  font-variation-settings: "DRIP" 100, "FALL" var(--fall);
+  animation: blood-fall 4.6s linear infinite;
+  tab-size: 4;
+  color: var(--body);
+}
+
+.blood-code.is-paused {
+  animation-play-state: paused;
+}
+
+.blood-code code {
+  font-family: inherit;
+  white-space: pre;
+}
+
+.blood-code-note {
+  margin: 12px 0 0;
+  font-size: 0.88rem;
+  color: var(--muted);
+}
+
 /* Tool plates: alternating 16:10 plates without chrome/shadows */
 .plates {
   display: flex;
@@ -598,11 +838,33 @@ a:hover {
 }
 
 .plate-media {
+  position: relative;
   border: 1px solid var(--line);
   border-radius: 6px;
   overflow: hidden;
   background: var(--surface);
   aspect-ratio: 16 / 10;
+}
+
+.plate-media::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 3px;
+  background: linear-gradient(90deg, transparent, var(--accent), transparent);
+  box-shadow: 0 0 14px 2px rgba(242, 54, 82, 0.55);
+  opacity: 0;
+  transform: translateY(-6px);
+  pointer-events: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .plate-media:hover::after,
+  .plate:focus-within .plate-media::after {
+    animation: ocr-scan 0.7s cubic-bezier(0.35, 0.05, 0.65, 0.95) 1;
+  }
 }
 
 .plate-media img {
@@ -932,6 +1194,35 @@ a:hover {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .hero h1,
+  .blood-code {
+    animation: none !important;
+    --fall: 35 !important;
+    font-variation-settings: "DRIP" 100, "FALL" 35 !important;
+  }
+
+  .hero h1 .drip-ch {
+    font-variation-settings: "DRIP" 100, "FALL" 35 !important;
+    will-change: auto;
+  }
+
+  .hero-hint,
+  .capture-rect {
+    display: none !important;
+  }
+
+  .plate-media::after,
+  .btn-primary::before {
+    animation: none !important;
+    transition: none !important;
+    display: none !important;
+  }
+
+  .btn-primary {
+    transform: none !important;
+    transition: none !important;
+  }
+
   .thread-fill {
     stroke-dasharray: none !important;
     stroke-dashoffset: 0 !important;
