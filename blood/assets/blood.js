@@ -9,7 +9,16 @@
   var REPO = "ShareX/ShareX-Blood";
   var API_URL = "https://api.github.com/repos/" + REPO + "/releases/latest";
   var RELEASES_URL = "https://github.com/" + REPO + "/releases/latest";
+  var ALLOWED_RELEASE_PAGE_PREFIX = "https://github.com/" + REPO + "/releases/";
+  var ALLOWED_ASSET_PREFIX = "https://github.com/" + REPO + "/releases/download/";
   var reducedMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  function safeUrl(url, prefix) {
+    if (typeof url !== "string") return null;
+    if (url.indexOf(prefix) !== 0) return null;
+    if (/[\s\u0000-\u001f]/.test(url)) return null;
+    return url;
+  }
 
   // Theme toggle (Obsidian dark default, respects prefers-color-scheme: light)
   var themeBtn = document.getElementById("theme-toggle");
@@ -61,11 +70,6 @@
       arch = "x64";
     }
 
-    if (os === "macos" && arch === "unknown") {
-      // Apple Silicon Macs often report Intel in userAgent; default to arm64 with Intel link beside it.
-      arch = "arm64";
-    }
-
     return { os: os, arch: arch, hintsPromise: readArchHint(uad) };
   }
 
@@ -87,7 +91,7 @@
     var suffix = "-" + os + "-" + arch + ext;
     for (var i = 0; i < assets.length; i++) {
       var a = assets[i];
-      if (!a || typeof a.name !== "string" || typeof a.browser_download_url !== "string") continue;
+      if (!a || typeof a.name !== "string" || !safeUrl(a.browser_download_url, ALLOWED_ASSET_PREFIX)) continue;
       if ((a.name.indexOf("ShareX-Blood-") === 0 || a.name.indexOf("ShareX-") === 0) && a.name.slice(-suffix.length) === suffix) {
         return a;
       }
@@ -118,8 +122,11 @@
       }
     }
     var manLink = document.getElementById("manifest-link");
-    if (manLink && manifestAsset && manifestAsset.browser_download_url) {
-      manLink.href = manifestAsset.browser_download_url;
+    var manUrl = manifestAsset ? safeUrl(manifestAsset.browser_download_url, ALLOWED_ASSET_PREFIX) : null;
+    if (manLink && manUrl) {
+      manLink.href = manUrl;
+      var manLabel = manLink.querySelector("span");
+      if (manLabel) manLabel.textContent = "SHA-256 manifest (sharex-release.json)";
     }
 
     var slots = document.querySelectorAll("[data-dl-os][data-dl-arch][data-dl-ext]");
@@ -152,7 +159,6 @@
 
       var ext = os === "windows" ? "-setup.exe" : (os === "macos" ? ".dmg" : ".tar.gz");
       var labelOs = os === "windows" ? "Windows" : (os === "macos" ? "macOS" : "Linux");
-      var labelKind = os === "windows" ? "installer" : (os === "macos" ? ".dmg" : ".tar.gz");
 
       var setLink = function (el, targetArch, text) {
         var asset = matchAsset(release.assets, os, targetArch, ext);
@@ -161,22 +167,34 @@
           el.querySelector("span").textContent = text;
           return true;
         }
-        el.href = release.html_url || RELEASES_URL;
+        el.href = safeUrl(release.html_url, ALLOWED_RELEASE_PAGE_PREFIX) || RELEASES_URL;
         return false;
       };
 
+      var archLabel = function (a) {
+        if (os === "macos") return a === "arm64" ? "Apple Silicon" : "Intel Mac";
+        return labelOs + " " + a;
+      };
+
       if (arch === "unknown") {
-        setLink(primary, "x64", "Download for " + labelOs + " (x64)");
+        primary.href = "#downloads";
+        var pSpan = primary.querySelector("span");
+        if (pSpan) pSpan.textContent = "Choose " + labelOs + " download";
+        if (mobileDl) {
+          mobileDl.href = "#downloads";
+          mobileDl.textContent = labelOs + " builds";
+        }
         if (altWrap) {
           altWrap.innerHTML = "";
-          var arm = matchAsset(release.assets, os, "arm64", ext);
-          if (arm) {
+          var choices = os === "macos" ? ["arm64", "x64"] : ["x64", "arm64"];
+          choices.forEach(function (choice) {
+            var asset = matchAsset(release.assets, os, choice, ext);
+            if (!asset) return;
             var a = document.createElement("a");
-            a.href = arm.browser_download_url;
-            a.className = "mono";
-            a.textContent = labelOs + " arm64 " + labelKind + " (" + fmtSize(arm.size) + ")";
+            a.href = asset.browser_download_url;
+            a.textContent = archLabel(choice) + " (" + fmtSize(asset.size) + ")";
             altWrap.appendChild(a);
-          }
+          });
         }
       } else {
         setLink(primary, arch, "Download for " + labelOs + " (" + arch + ")");
@@ -194,9 +212,7 @@
           if (otherAsset) {
             var oa = document.createElement("a");
             oa.href = otherAsset.browser_download_url;
-            oa.textContent = (os === "macos" && other === "x64")
-              ? "Intel Mac (" + fmtSize(otherAsset.size) + ")"
-              : labelOs + " " + other + " (" + fmtSize(otherAsset.size) + ")";
+            oa.textContent = archLabel(other) + " (" + fmtSize(otherAsset.size) + ")";
             altWrap.appendChild(oa);
           }
         }
@@ -358,9 +374,8 @@
   positionThreadNodes();
   renderFrame();
 
-  if (!reducedMotion) {
-    window.addEventListener("scroll", scheduleRender, { passive: true });
-  }
+  // Keep scroll listener active even under reduced motion so the mobile download bar toggles cleanly.
+  window.addEventListener("scroll", scheduleRender, { passive: true });
   window.addEventListener("resize", function () {
     positionThreadNodes();
     scheduleRender();
