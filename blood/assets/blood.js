@@ -101,7 +101,7 @@
 
   function fmtSize(bytes) {
     if (!bytes || typeof bytes !== "number") return "";
-    return (bytes / (1024 * 1024)).toFixed(1) + " MB";
+    return (bytes / (1024 * 1024)).toFixed(1) + " MiB";
   }
 
   function updateDownloads(release) {

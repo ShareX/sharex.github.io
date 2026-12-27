@@ -1013,6 +1013,12 @@ a:hover {
   width: 82px;
 }
 
+.data-table .cell-size {
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
 .cell-ok {
   color: var(--heading);
 }
