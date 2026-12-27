@@ -1,0 +1,90 @@
+/* Blood Icons: colour, weight and motion. Everything here is plain CSS; no script is needed.
+   --blood-icon-ink     the blood (falls back to the brand's red)
+   --blood-icon-weight  0 light, .4 regular, .9 bold
+   An icon moves when it, or the button, link or [data-blood-hover] around it, is pointed at or has the focus.
+   Two switches for one icon: .blood-icon-still keeps it from moving, .blood-icon-dry takes the blood out of it.
+   .blood-icons-still and .blood-icons-dry on anything around them do the same for every icon in there.
+   .blood-icon-go plays the motion. */
+.blood-icon { overflow:visible }
+.blood-icon :is(.bi-ink,.bi-wet) { stroke-width:var(--blood-icon-weight,.4); stroke-linejoin:round }
+.bi-ink { fill:currentColor; stroke:currentColor }
+.bi-blood { fill:var(--blood-icon-ink,#cf1a30); stroke:none }
+.bi-wet .bi-ink { fill:var(--blood-icon-ink,#cf1a30); stroke:var(--blood-icon-ink,#cf1a30) }
+/* A filled icon, such as a star that is set, is full. */
+.blood-icon:is(.blood-icon-full,.fill-current) .bi-blood { transform:translateY(-24px); animation:none }
+/* Without blood it is the line alone. One that is full, such as a star that is set, is filled with the colour of the line. */
+:is(.blood-icon-dry,.blood-icons-dry .blood-icon) .bi-blood { fill:currentColor }
+:is(.blood-icon-dry,.blood-icons-dry .blood-icon):not(.blood-icon-full,.fill-current) .bi-blood { display:none }
+:is(.blood-icon-dry,.blood-icons-dry .blood-icon) .bi-wet .bi-ink { fill:currentColor; stroke:currentColor }
+/* Open drawings are dipped: dry above the line, wet below it. */
+.bi-dry { clip-path:polygon(-50% -50%,150% -50%,150% var(--l),-50% var(--l)) view-box }
+.bi-wet { clip-path:polygon(-50% var(--l),150% var(--l),150% 150%,-50% 150%) view-box }
+.bi-body,.bi-blood { transform-box:view-box; transform-origin:12px 12px }
+.bi-part { transform-box:fill-box; transform-origin:50% 50% }
+.bi-turn { transform-box:view-box }
+.bi-swing { transform-origin:12px 2px } .bi-talk { transform-origin:4px 21px } .bi-open { transform-origin:2px 12px } .bi-hop,.bi-pour,.bi-sway { transform-origin:12px 22px } .bi-lift { transform-origin:90% 100% } .bi-clap { transform-origin:50% -300% } .bi-write { transform-origin:0 50% }
+
+@media (prefers-reduced-motion:no-preference) {
+  .bi-blood,.bi-body { transition:transform .5s cubic-bezier(.22,1,.36,1) }
+  .bi-dry,.bi-wet { transition:clip-path .5s cubic-bezier(.22,1,.36,1) }
+  :is(.blood-icon:hover,.blood-icon-go,:is(a,button,label,summary,[role=button],[role=menuitem],[role=menuitemradio],[role=menuitemcheckbox],[role=option],[role=tab],[role=link],[data-blood-hover]):is(:hover,:focus-visible) .blood-icon):not(.blood-icon-still,.blood-icons-still *) {
+    /* The blood sloshes, then stays a little higher for as long as you are there. */
+    .bi-blood { transform:translate(-7.8px,-3px); animation:bi-slosh .9s cubic-bezier(.3,.7,.3,1) }
+    .bi-dry { clip-path:polygon(-50% -50%,150% -50%,150% calc(var(--l) - 9%),-50% calc(var(--l) - 9%)) view-box; animation:bi-dry .9s cubic-bezier(.3,.7,.3,1) }
+    .bi-wet { clip-path:polygon(-50% calc(var(--l) - 9%),150% calc(var(--l) - 9%),150% 150%,-50% 150%) view-box; animation:bi-wet .9s cubic-bezier(.3,.7,.3,1) }
+    .bi-tilt { animation:bi-tilt .7s ease-out } .bi-wiggle { animation:bi-wiggle .6s ease-out } .bi-swing { animation:bi-swing .9s ease-out }
+    .bi-spin { animation:bi-spin .8s cubic-bezier(.4,0,.2,1) } .bi-beat { animation:bi-beat .7s ease-out } .bi-launch { animation:bi-launch .7s cubic-bezier(.4,0,.2,1) }
+    .bi-hop { animation:bi-hop .6s ease-out } .bi-drive { animation:bi-drive .7s ease-in-out } .bi-flicker { animation:bi-flicker .6s linear }
+    .bi-blink { animation:bi-blink .45s ease-in-out } .bi-sway { animation:bi-sway .9s ease-in-out } .bi-float { animation:bi-float .9s ease-in-out }
+    .bi-pour { animation:bi-pour .9s ease-in-out } .bi-shake { animation:bi-shake .45s linear } .bi-press { animation:bi-press .4s ease-out } .bi-stretch { animation:bi-stretch .5s ease-out }
+    .bi-open { animation:bi-open .7s ease-out } .bi-flap { animation:bi-flap .7s ease-out } .bi-talk { animation:bi-talk .6s ease-out } .bi-seek { animation:bi-seek .8s ease-in-out }
+    .bi-guard { animation:bi-guard .55s ease-out } .bi-flip { animation:bi-flip .7s cubic-bezier(.4,0,.2,1) } .bi-roll { animation:bi-roll .8s ease-out }
+    .bi-go { animation:bi-go .55s cubic-bezier(.3,.7,.3,1) }
+    .bi-part { animation-duration:.6s; animation-timing-function:ease-out; animation-delay:calc(var(--i,0)*70ms); animation-fill-mode:backwards }
+    .bi-pop { animation-name:bi-pop } .bi-whirl { animation-name:bi-whirl } .bi-turn { animation-name:bi-spin; animation-duration:.8s; animation-timing-function:cubic-bezier(.4,0,.2,1) }
+    .bi-look { animation-name:bi-look; animation-duration:.9s } .bi-twinkle { animation-name:bi-twinkle } .bi-pulse { animation-name:bi-pulse; animation-delay:calc(var(--i,0)*90ms) }
+    .bi-nudge { animation-name:bi-nudge } .bi-write { animation-name:bi-write } .bi-bounce { animation-name:bi-bounce } .bi-fall { animation-name:bi-fall } .bi-clap { animation-name:bi-clap; animation-duration:.9s } .bi-rattle { animation-name:bi-shake; animation-duration:.45s } .bi-lift { animation-name:bi-lift; animation-duration:.7s }
+    .bi-part.bi-go { animation-name:bi-go }
+  }
+}
+.bi-u { --x:0px; --y:-3px } .bi-d { --x:0px; --y:3px } .bi-l { --x:-3px; --y:0px } .bi-r { --x:3px; --y:0px } .bi-ul { --x:-2.4px; --y:-2.4px } .bi-ur { --x:2.4px; --y:-2.4px } .bi-dl { --x:-2.4px; --y:2.4px } .bi-dr { --x:2.4px; --y:2.4px }
+@keyframes bi-slosh { 0% { transform:translate(0,0) } 25% { transform:translate(-5px,-4.6px) rotate(9deg) } 50% { transform:translate(-9px,-2.4px) rotate(-7deg) } 75% { transform:translate(-7px,-3.4px) rotate(3deg) } to { transform:translate(-7.8px,-3px) } }
+@keyframes bi-dry { 25% { clip-path:polygon(-50% -50%,150% -50%,150% calc(var(--l) - 38%),-50% calc(var(--l) + 10%)) view-box } 55% { clip-path:polygon(-50% -50%,150% -50%,150% calc(var(--l) + 8%),-50% calc(var(--l) - 26%)) view-box } }
+@keyframes bi-wet { 25% { clip-path:polygon(-50% calc(var(--l) + 10%),150% calc(var(--l) - 38%),150% 150%,-50% 150%) view-box } 55% { clip-path:polygon(-50% calc(var(--l) - 26%),150% calc(var(--l) + 8%),150% 150%,-50% 150%) view-box } }
+@keyframes bi-tilt { 25% { transform:rotate(-9deg) } 55% { transform:rotate(6deg) } 80% { transform:rotate(-2deg) } }
+@keyframes bi-wiggle { 20% { transform:rotate(-13deg) } 45% { transform:rotate(11deg) } 70% { transform:rotate(-5deg) } }
+@keyframes bi-swing { 15% { transform:rotate(15deg) } 35% { transform:rotate(-12deg) } 55% { transform:rotate(8deg) } 75% { transform:rotate(-4deg) } }
+@keyframes bi-spin { to { transform:rotate(360deg) } }
+@keyframes bi-beat { 18% { transform:scale(1.16) } 36% { transform:scale(.97) } 54% { transform:scale(1.1) } }
+@keyframes bi-launch { 25% { transform:translate(-1.6px,1.6px) scale(.96) } 60% { transform:translate(3.6px,-3.6px) } }
+@keyframes bi-hop { 20% { transform:scale(1.08,.88) } 50% { transform:translateY(-3.6px) scale(.96,1.05) } 78% { transform:scale(1.05,.94) } }
+@keyframes bi-drive { 20% { transform:translateX(-1.6px) rotate(-3deg) } 55% { transform:translate(3px,-.5px) rotate(2deg) } 75% { transform:translate(2px,.2px) } }
+@keyframes bi-flicker { 12% { transform:scale(1.08,1.12); opacity:.65 } 24% { opacity:1 } 40% { transform:scale(.96); opacity:.75 } 55% { transform:scale(1.07); opacity:1 } }
+@keyframes bi-blink { 45% { transform:scaleY(.12) } }
+@keyframes bi-sway { 25% { transform:skewX(-9deg) } 60% { transform:skewX(7deg) } 82% { transform:skewX(-2deg) } }
+@keyframes bi-float { 35% { transform:translate(1.4px,-2px) } 70% { transform:translate(-1px,-.8px) } }
+@keyframes bi-pour { 35% { transform:rotate(22deg) } 65% { transform:rotate(-6deg) } }
+@keyframes bi-shake { 15% { transform:translateX(-1.5px) rotate(-3deg) } 35% { transform:translateX(1.5px) rotate(3deg) } 55% { transform:translateX(-1.1px) rotate(-2deg) } 78% { transform:translateX(.7px) } }
+@keyframes bi-press { 40% { transform:translateY(1px) scale(.9) } 75% { transform:scale(1.04) } }
+@keyframes bi-stretch { 40% { transform:scale(1.12,.92) } 72% { transform:scale(.97,1.03) } }
+@keyframes bi-go { 22% { transform:translate(calc(var(--x)*-.35),calc(var(--y)*-.35)) } 60% { transform:translate(var(--x),var(--y)) } }
+@keyframes bi-open { 30% { transform:skewY(-7deg) scaleX(.86) } 65% { transform:skewY(3deg) scaleX(1.04) } }
+@keyframes bi-flap { 25% { transform:rotate(-5deg) skewX(-8deg) } 55% { transform:rotate(3deg) skewX(6deg) } 80% { transform:skewX(-2deg) } }
+@keyframes bi-talk { 20% { transform:scale(1.1,.9) } 40% { transform:scale(.96,1.08) } 60% { transform:scale(1.07,.95) } 80% { transform:scale(.99,1.02) } }
+@keyframes bi-seek { 20% { transform:translate(-2px,-1.4px) } 45% { transform:translate(1.6px,-2px) } 70% { transform:translate(1.8px,1.2px) } }
+@keyframes bi-guard { 25% { transform:scale(.88) } 60% { transform:scale(1.12) } }
+@keyframes bi-flip { 50% { transform:scaleX(-1) } }
+@keyframes bi-roll { 35% { transform:rotate(-24deg) } 70% { transform:rotate(12deg) } }
+@keyframes bi-pop { 30% { transform:scale(.7) } 62% { transform:scale(1.25) } }
+@keyframes bi-whirl { 65% { transform:rotate(200deg) scale(1.15) } to { transform:rotate(180deg) } }
+@keyframes bi-look { 20%,40% { transform:translateX(-1.1px) } 60%,80% { transform:translateX(1.1px) } }
+@keyframes bi-twinkle { 35% { transform:scale(.3) rotate(-40deg) } 70% { transform:scale(1.2) rotate(8deg) } }
+@keyframes bi-pulse { 35% { transform:scale(.84); opacity:.4 } 70% { transform:scale(1.08); opacity:1 } }
+@keyframes bi-nudge { 35% { transform:scale(.95) } 68% { transform:scale(1.06) } }
+@keyframes bi-write { 24% { transform:scaleX(.12) } 76% { transform:scaleX(1.06) } }
+@keyframes bi-bounce { 35% { transform:translateY(-2.2px) } 70% { transform:translateY(.4px) } }
+@keyframes bi-fall { 34% { transform:translateY(3px); opacity:0 } 36% { transform:translateY(-3.4px); opacity:0 } 80% { transform:translateY(.6px); opacity:1 } }
+@keyframes bi-clap { 15% { transform:translateX(-2.6px) } 35% { transform:translateX(2.2px) } 55% { transform:translateX(-1.4px) } 75% { transform:translateX(.6px) } }
+@keyframes bi-lift { 35% { transform:translateY(-2.4px) rotate(14deg) } 70% { transform:translateY(-.6px) rotate(3deg) } }
+:is(.blood-icon-dry,.blood-icons-dry .blood-icon) .bi-dry { clip-path:none!important; animation:none!important }
+:is(.blood-icon-dry,.blood-icons-dry .blood-icon) .bi-wet { display:none }
