@@ -487,7 +487,7 @@ a:hover {
   animation: blood-fall 4.6s linear infinite;
 }
 
-.hero h1.is-paused,
+.js-motion:not(.is-anim-paused) .hero h1.is-paused,
 .is-anim-paused .hero h1 {
   animation-play-state: paused;
 }
@@ -829,7 +829,7 @@ a:hover {
   animation: none;
 }
 
-.js-motion:not(.is-anim-paused) .blood-code .bk {
+.js-motion:not(.is-anim-paused) .blood-code:not(.is-paused) .bk {
   animation: blood-fall 4.6s linear infinite;
 }
 
