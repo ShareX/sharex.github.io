@@ -1,0 +1,31 @@
+---
+---
+{% assign empty_array = "" | split: "" %}{% assign category_list = site.data.image-effect-categories | default: empty_array %}{% assign data_effects = site.data.image-effects | default: empty_array %}{% assign sxie_files = "" | split: "" %}{% assign png_paths = "" | split: "" %}{% for sf in site.static_files %}{% assign parts = sf.path | split: "/" %}{% if parts.size == 3 and parts[1] == "image-effects" and sf.extname == ".sxie" %}{% assign sxie_files = sxie_files | push: sf %}{% elsif parts.size == 4 and parts[1] == "img" and parts[2] == "image-effects" and sf.extname == ".png" %}{% assign png_paths = png_paths | push: sf.path %}{% endif %}{% endfor %}{% assign sxie_files = sxie_files | sort: "path" %}{
+  "version": 1,
+  "categories": [{% for cat in category_list %}{% unless forloop.first %},{% endunless %}
+    {
+      "id": {{ cat.id | jsonify }},
+      "title": {{ cat.title | default: cat.id | jsonify }}
+    }{% endfor %}{% if category_list.size > 0 %}
+  {% endif %}],
+  "effects": [{% assign first_effect = true %}{% for entry in data_effects reversed %}{% assign expected_sxie = "/image-effects/" | append: entry.name | append: ".sxie" %}{% assign has_sxie = false %}{% for sf in sxie_files %}{% if sf.path == expected_sxie %}{% assign has_sxie = true %}{% break %}{% endif %}{% endfor %}{% if has_sxie %}{% assign encoded_name = entry.name | url_encode | replace: "+", "%20" %}{% assign expected_png = "/img/image-effects/" | append: entry.name | append: ".png" %}{% assign preview_path = nil %}{% if png_paths contains expected_png %}{% assign preview_path = "/img/image-effects/" | append: encoded_name | append: ".png" %}{% endif %}{% assign raw_tags = entry.tags | join: " " | split: " " %}{% unless first_effect %},{% endunless %}{% assign first_effect = false %}
+    {
+      "name": {{ entry.name | jsonify }},
+      "title": {{ entry.title | default: entry.name | jsonify }},
+      "author": {{ entry.author | default: nil | jsonify }},
+      "categories": {{ entry.categories | default: empty_array | jsonify }},
+      "tags": [{% assign first_tag = true %}{% for tag in raw_tags %}{% if tag != "" %}{% unless first_tag %}, {% endunless %}{% assign first_tag = false %}{{ tag | jsonify }}{% endif %}{% endfor %}],
+      "file": {{ "/image-effects/" | append: encoded_name | append: ".sxie" | jsonify }},
+      "preview": {{ preview_path | jsonify }}
+    }{% endif %}{% endfor %}{% for sf in sxie_files %}{% assign name_len = sf.name.size | minus: 5 %}{% assign effect_name = sf.name | slice: 0, name_len %}{% assign in_data = false %}{% for entry in data_effects %}{% if entry.name == effect_name %}{% assign in_data = true %}{% break %}{% endif %}{% endfor %}{% unless in_data %}{% assign encoded_name = effect_name | url_encode | replace: "+", "%20" %}{% assign expected_png = "/img/image-effects/" | append: effect_name | append: ".png" %}{% assign preview_path = nil %}{% if png_paths contains expected_png %}{% assign preview_path = "/img/image-effects/" | append: encoded_name | append: ".png" %}{% endif %}{% unless first_effect %},{% endunless %}{% assign first_effect = false %}
+    {
+      "name": {{ effect_name | jsonify }},
+      "title": {{ effect_name | jsonify }},
+      "author": null,
+      "categories": [],
+      "tags": [],
+      "file": {{ "/image-effects/" | append: encoded_name | append: ".sxie" | jsonify }},
+      "preview": {{ preview_path | jsonify }}
+    }{% endunless %}{% endfor %}{% unless first_effect %}
+  {% endunless %}]
+}
