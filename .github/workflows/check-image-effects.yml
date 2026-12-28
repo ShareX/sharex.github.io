@@ -1,0 +1,113 @@
+name: Check image effects
+
+on:
+  pull_request:
+    branches: [master]
+  push:
+    branches: [master]
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Validate image effects data and packages
+        run: |
+          python3 - <<'PY'
+          import json
+          import pathlib
+          import subprocess
+          import sys
+          import zipfile
+
+          root = pathlib.Path(".")
+          categories_file = root / "_data" / "image-effect-categories.yml"
+          effects_file = root / "_data" / "image-effects.yml"
+          sxie_dir = root / "image-effects"
+          img_dir = root / "img" / "image-effects"
+
+          def load_yaml(path: pathlib.Path):
+              out = subprocess.check_output(
+                  ["ruby", "-ryaml", "-rjson", "-e", "puts JSON.generate(YAML.safe_load(File.read(ARGV[0])))", str(path)],
+                  text=True,
+              )
+              return json.loads(out)
+
+          errors = []
+
+          categories = load_yaml(categories_file) or []
+          category_ids = set()
+          for cat in categories:
+              cid = cat.get("id") if isinstance(cat, dict) else None
+              if not cid or not isinstance(cid, str):
+                  errors.append(f"Invalid category entry in {categories_file}: {cat!r}")
+              elif cid in category_ids:
+                  errors.append(f"Duplicate category id: {cid}")
+              else:
+                  category_ids.add(cid)
+
+          entries = load_yaml(effects_file) or []
+          data_names = {}
+          for idx, entry in enumerate(entries):
+              if not isinstance(entry, dict):
+                  errors.append(f"Invalid effect entry at index {idx}: {entry!r}")
+                  continue
+              name = entry.get("name")
+              if not name or not isinstance(name, str):
+                  errors.append(f"Missing or invalid name in entry at index {idx}: {entry!r}")
+                  continue
+              if name in data_names:
+                  errors.append(f"Duplicate data entry for '{name}'")
+              data_names[name] = entry
+
+              sxie_path = sxie_dir / f"{name}.sxie"
+              if not sxie_path.is_file():
+                  errors.append(f"Data entry '{name}' is missing package {sxie_path}")
+
+              cats = entry.get("categories")
+              if cats is None:
+                  errors.append(f"Data entry '{name}' is missing categories")
+              elif not isinstance(cats, list):
+                  errors.append(f"Data entry '{name}' categories must be a list")
+              else:
+                  for c in cats:
+                      if c not in category_ids:
+                          errors.append(f"Data entry '{name}' uses unknown category '{c}'")
+
+          sxie_files = sorted(p for p in sxie_dir.iterdir() if p.is_file() and p.suffix == ".sxie")
+          for sxie_path in sxie_files:
+              name = sxie_path.stem
+              if name not in data_names:
+                  errors.append(f"Package {sxie_path} is missing from {effects_file}")
+
+              png_path = img_dir / f"{name}.png"
+              if not png_path.is_file():
+                  errors.append(f"Package {sxie_path} is missing preview {png_path}")
+
+              try:
+                  with zipfile.ZipFile(sxie_path, "r") as zf:
+                      bad = zf.testzip()
+                      if bad is not None:
+                          errors.append(f"Package {sxie_path} has corrupt zip member '{bad}'")
+                          continue
+                      if "Config.json" not in zf.namelist():
+                          errors.append(f"Package {sxie_path} is missing Config.json")
+                          continue
+                      raw = zf.read("Config.json")
+                      parsed = json.loads(raw.decode("utf-8-sig"))
+                      if not isinstance(parsed, dict):
+                          errors.append(f"Package {sxie_path} Config.json is not a JSON object")
+              except Exception as exc:
+                  errors.append(f"Package {sxie_path} failed zip/Config.json validation: {exc}")
+
+          if errors:
+              for err in errors:
+                  print(f"ERROR: {err}", file=sys.stderr)
+              sys.exit(1)
+
+          print(f"OK: validated {len(sxie_files)} effects, {len(data_names)} data entries, {len(category_ids)} categories.")
+          PY
