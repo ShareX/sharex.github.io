@@ -14,4 +14,4 @@ If you don't already have ShareX installed, you can download the latest developm
 
 ## macOS and Linux
 
-ShareX for macOS and Linux is in preview on the cross-platform branch. Download the latest preview build for Apple silicon, Intel Macs or Linux from the [macOS and Linux artifacts page](/artifacts/).
+The [same releases page](https://github.com/ShareX/DevBuilds/releases/latest) has development builds for macOS (Apple silicon and Intel) and Linux (.deb, .rpm, AppImage and portable, for x64 and ARM64).
